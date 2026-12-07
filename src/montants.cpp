@@ -52,16 +52,15 @@ Montant appliquerTaux(Montant base, std::int64_t tauxCentiemes)
 
 Montant montantRemise(Montant htBrut, std::int64_t remiseCentiemes)
 {
-    // TODO : reutiliser appliquerTaux.
-    (void)htBrut;
-    (void)remiseCentiemes;
-    return 0;
+    return appliquerTaux(htBrut, remiseCentiemes);
 }
 
 Montant montantTVA(Montant htNet, bool exonere)
 {
-    // TODO : 0 si exonere, sinon appliquerTaux avec TAUX_TVA_CENTIEMES.
-    (void)htNet;
-    (void)exonere;
-    return 0;
+    if (exonere)
+    {
+        return 0;
+    }
+
+    return appliquerTaux(htNet, TAUX_TVA_CENTIEMES);
 }
