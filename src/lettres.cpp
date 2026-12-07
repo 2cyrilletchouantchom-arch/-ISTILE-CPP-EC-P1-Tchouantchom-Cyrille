@@ -134,7 +134,22 @@ std::string enLettres(std::int64_t n)
 
 std::string montantEnLettres(Montant n)
 {
-    // TODO : enLettres(n) + " franc CFA" ou " francs CFA" (voir lettres.hpp).
-    (void)n;
-    return "";
+    if (n < 0)
+    {
+        return "";
+    }
+
+    std::string nombre = enLettres(n);
+
+    if (nombre.empty())
+    {
+        return "";
+    }
+
+    if (n == 0 || n == 1)
+    {
+        return nombre + " franc CFA";
+    }
+
+    return nombre + " francs CFA";
 }
