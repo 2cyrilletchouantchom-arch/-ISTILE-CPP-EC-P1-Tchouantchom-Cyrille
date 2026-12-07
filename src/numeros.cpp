@@ -127,10 +127,53 @@ bool analyserNumero(const std::string &texte, std::string &type, int &annee,
     return true;
 }
 
-bool sansTrou(const std::vector<std::string>& numeros, std::string& erreur)
+bool sansTrou(const std::vector<std::string> &numeros, std::string &erreur)
 {
-    // TODO : parcourir la liste ; reutiliser analyserNumero ; attendu = 1, 2, 3, ...
-    (void)numeros;
-    erreur = "A FAIRE";
-    return false;
+    std::string typeReference;
+    int anneeReference = 0;
+    int sequenceAttendue = 1;
+    bool premierNumero = true;
+
+    for (const std::string &numero : numeros)
+    {
+        std::string type;
+        int annee = 0;
+        int sequence = 0;
+        std::string motif;
+
+        if (!analyserNumero(numero, type, annee, sequence, motif))
+        {
+            erreur = "numero invalide : " + numero + " (" + motif + ")";
+            return false;
+        }
+
+        if (premierNumero)
+        {
+            typeReference = type;
+            anneeReference = annee;
+            premierNumero = false;
+        }
+        else if (type != typeReference || annee != anneeReference)
+        {
+            erreur = "type ou annee different : " + numero;
+            return false;
+        }
+
+        if (sequence > sequenceAttendue)
+        {
+            erreur = "trou avant : " + numero;
+            return false;
+        }
+
+        if (sequence < sequenceAttendue)
+        {
+            erreur = "doublon ou desordre : " + numero;
+            return false;
+        }
+
+        ++sequenceAttendue;
+    }
+
+    erreur.clear();
+    return true;
 }
