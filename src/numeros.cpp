@@ -31,10 +31,100 @@ std::string genererNumero(const std::string &type, int annee, int sequence)
 bool analyserNumero(const std::string &texte, std::string &type, int &annee,
                     int &sequence, std::string &erreur)
 {
-    // TODO : decouper sur '-' (en gardant les morceaux vides), puis controler dans l'ordre indique.
-    (void)texte; (void)type; (void)annee; (void)sequence;
-    erreur = "A FAIRE";
-    return false;
+    // Découper le texte aux tirets, en conservant aussi les morceaux vides.
+    std::vector<std::string> morceaux;
+    std::size_t debut = 0;
+
+    while (true)
+    {
+        std::size_t position = texte.find('-', debut);
+
+        if (position == std::string::npos)
+        {
+            morceaux.push_back(texte.substr(debut));
+            break;
+        }
+
+        morceaux.push_back(texte.substr(debut, position - debut));
+        debut = position + 1;
+    }
+
+    if (morceaux.size() != 3)
+    {
+        erreur = "format invalide";
+        return false;
+    }
+
+    // Le premier morceau doit être l’un des trois types autorisés.
+    if (morceaux[0] != "DEV" && morceaux[0] != "FAC" && morceaux[0] != "AV")
+    {
+        erreur = "type inconnu";
+        return false;
+    }
+
+    // L’année doit contenir exactement quatre chiffres.
+    const std::string &anneeTexte = morceaux[1];
+
+    if (anneeTexte.size() != 4)
+    {
+        erreur = "annee invalide";
+        return false;
+    }
+
+    int anneeTemp = 0;
+
+    for (char chiffre : anneeTexte)
+    {
+        if (chiffre < '0' || chiffre > '9')
+        {
+            erreur = "annee invalide";
+            return false;
+        }
+
+        anneeTemp = anneeTemp * 10 + (chiffre - '0');
+    }
+
+    if (anneeTemp < 2000 || anneeTemp > 2999)
+    {
+        erreur = "annee invalide";
+        return false;
+    }
+
+    // La séquence doit contenir de 4 à 9 chiffres et ne pas être zéro.
+    const std::string &sequenceTexte = morceaux[2];
+
+    if (sequenceTexte.size() < 4 || sequenceTexte.size() > 9)
+    {
+        erreur = "sequence invalide";
+        return false;
+    }
+
+    int sequenceTemp = 0;
+
+    for (char chiffre : sequenceTexte)
+    {
+        if (chiffre < '0' || chiffre > '9')
+        {
+            erreur = "sequence invalide";
+            return false;
+        }
+
+        sequenceTemp = sequenceTemp * 10 + (chiffre - '0');
+    }
+
+    if (sequenceTemp == 0)
+    {
+        erreur = "sequence invalide";
+        return false;
+    }
+
+    // On ne modifie les résultats qu'une fois toutes les vérifications passées.
+    type = morceaux[0];
+    annee = anneeTemp;
+    sequence = sequenceTemp;
+    erreur.clear();
+
+    return true;
 }
 
 bool sansTrou(const std::vector<std::string>& numeros, std::string& erreur)
