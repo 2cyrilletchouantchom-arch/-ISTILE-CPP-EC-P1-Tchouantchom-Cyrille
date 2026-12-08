@@ -172,9 +172,26 @@ bool calculerDevis(const Devis &d, Totaux &totaux,
 
 const Ligne *ligneLaPlusChere(const Section &s)
 {
-    // TODO : retourner l'ADRESSE d'un element de s.lignes (jamais d'une copie locale !).
-    (void)s;
-    return nullptr;
+    if (s.lignes.empty())
+    {
+        return nullptr;
+    }
+
+    const Ligne *plusChere = &s.lignes[0];
+    Montant montantMax = montantBrut(*plusChere);
+
+    for (std::size_t i = 1; i < s.lignes.size(); ++i)
+    {
+        Montant montantActuel = montantBrut(s.lignes[i]);
+
+        if (montantActuel > montantMax)
+        {
+            plusChere = &s.lignes[i];
+            montantMax = montantActuel;
+        }
+    }
+
+    return plusChere;
 }
 
 void trierParMontantDecroissant(Section &s)
