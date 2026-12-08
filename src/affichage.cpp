@@ -72,16 +72,22 @@ std::string formaterMontant(Montant m)
 
 std::string aDroite(const std::string &s, std::size_t largeur)
 {
-    // TODO
-    (void)largeur;
-    return s;
+    if (s.size() >= largeur)
+    {
+        return s;
+    }
+
+    return std::string(largeur - s.size(), ' ') + s;
 }
 
 std::string aGauche(const std::string &s, std::size_t largeur)
 {
-    // TODO
-    (void)largeur;
-    return s;
+    if (s.size() >= largeur)
+    {
+        return s;
+    }
+
+    return s + std::string(largeur - s.size(), ' ');
 }
 
 std::string afficherTotaux(const Totaux &t, bool exonere)
