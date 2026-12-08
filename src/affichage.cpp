@@ -92,10 +92,21 @@ std::string aGauche(const std::string &s, std::size_t largeur)
 
 std::string afficherTotaux(const Totaux &t, bool exonere)
 {
-    // TODO : 5 lignes, chacune = aGauche(libelle, 22) + aDroite(formaterMontant(...), 12) + "\n".
-    (void)t;
-    (void)exonere;
-    return "";
+    std::string resultat;
+    std::string libelleTva =
+        exonere ? "TVA (exonere)" : "TVA 19,25 %";
+
+    resultat += aGauche("Total HT brut", 22) + aDroite(formaterMontant(t.htBrut), 12) + "\n";
+
+    resultat += aGauche("Remise", 22) + aDroite(formaterMontant(-t.remise), 12) + "\n";
+
+    resultat += aGauche("Net HT", 22) + aDroite(formaterMontant(t.htNet), 12) + "\n";
+
+    resultat += aGauche(libelleTva, 22) + aDroite(formaterMontant(t.tva), 12) + "\n";
+
+    resultat += aGauche("Total TTC", 22) + aDroite(formaterMontant(t.ttc), 12) + "\n";
+
+    return resultat;
 }
 
 bool lireDevis(std::istream &in, Devis &d, std::vector<std::string> &erreurs)
