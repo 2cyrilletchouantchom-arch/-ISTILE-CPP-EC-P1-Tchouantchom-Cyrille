@@ -196,6 +196,17 @@ const Ligne *ligneLaPlusChere(const Section &s)
 
 void trierParMontantDecroissant(Section &s)
 {
-    // TODO : tri stable (le tri a bulles, ou un tri par insertion, l'est si on echange sur « strictement < »).
-    (void)s;
+    for (std::size_t fin = s.lignes.size(); fin > 1; --fin)
+    {
+        for (std::size_t i = 0; i + 1 < fin; ++i)
+        {
+            Montant montantGauche = montantBrut(s.lignes[i]);
+            Montant montantDroite = montantBrut(s.lignes[i + 1]);
+
+            if (montantGauche < montantDroite)
+            {
+                std::swap(s.lignes[i], s.lignes[i + 1]);
+            }
+        }
+    }
 }
