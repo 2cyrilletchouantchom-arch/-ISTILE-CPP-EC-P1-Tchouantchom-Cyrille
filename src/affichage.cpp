@@ -52,9 +52,22 @@ bool lireEntier(const std::string &texte, std::int64_t &v)
 
 std::string formaterMontant(Montant m)
 {
-    // TODO
-    (void)m;
-    return "";
+    std::string texte = std::to_string(m);
+    std::size_t debutChiffres = 0;
+
+    if (m < 0)
+    {
+        debutChiffres = 1; // Ne pas placer d'espace avant le signe "-"
+    }
+
+    for (std::size_t position = texte.size();
+         position > debutChiffres + 3;
+         position -= 3)
+    {
+        texte.insert(position - 3, " ");
+    }
+
+    return texte;
 }
 
 std::string aDroite(const std::string &s, std::size_t largeur)
