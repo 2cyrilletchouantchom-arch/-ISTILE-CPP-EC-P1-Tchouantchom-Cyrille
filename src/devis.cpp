@@ -102,15 +102,72 @@ bool sousTotal(const Section &s, Montant &resultat, std::string &erreur)
     return true;
 }
 
-bool calculerDevis(const Devis &d, Totaux &totaux, std::vector<Montant> &sousTotaux,
+bool calculerDevis(const Devis &d, Totaux &totaux,
+                   std::vector<Montant> &sousTotaux,
                    std::string &erreur)
 {
-    // TODO : ne modifier totaux et sousTotaux qu'en cas de SUCCES.
-    (void)d;
-    (void)totaux;
-    (void)sousTotaux;
-    erreur = "A FAIRE";
-    return false;
+    if (d.sections.empty())
+    {
+        erreur = "devis vide";
+        return false;
+    }
+
+    if (d.remiseCentiemes < 0 || d.remiseCentiemes > 10000)
+    {
+        erreur = "remise invalide";
+        return false;
+    }
+
+    const Montant maximum = std::numeric_limits<Montant>::max();
+    Montant htBrut = 0;
+    std::vector<Montant> sousTotauxTemporaires;
+
+    for (std::size_t i = 0; i < d.sections.size(); ++i)
+    {
+        Montant montantSection = 0;
+        std::string motif;
+
+        if (!sousTotal(d.sections[i], montantSection, motif))
+        {
+            erreur = "section " + std::to_string(i + 1) + " : " + motif;
+            return false;
+        }
+
+        if (montantSection > maximum - htBrut)
+        {
+            erreur = "depassement de capacite";
+            return false;
+        }
+
+        htBrut += montantSection;
+        sousTotauxTemporaires.push_back(montantSection);
+    }
+
+    if (htBrut == 0)
+    {
+        erreur = "devis vide";
+        return false;
+    }
+
+    Totaux totauxTemporaires;
+    totauxTemporaires.htBrut = htBrut;
+    totauxTemporaires.remise = montantRemise(htBrut, d.remiseCentiemes);
+    totauxTemporaires.htNet = htBrut - totauxTemporaires.remise;
+    totauxTemporaires.tva = montantTVA(totauxTemporaires.htNet, d.exonere);
+
+    if (totauxTemporaires.tva > maximum - totauxTemporaires.htNet)
+    {
+        erreur = "depassement de capacite";
+        return false;
+    }
+
+    totauxTemporaires.ttc = totauxTemporaires.htNet + totauxTemporaires.tva;
+
+    // On copie les résultats seulement après avoir terminé tous les calculs.
+    totaux = totauxTemporaires;
+    sousTotaux = sousTotauxTemporaires;
+    erreur.clear();
+    return true;
 }
 
 const Ligne *ligneLaPlusChere(const Section &s)
