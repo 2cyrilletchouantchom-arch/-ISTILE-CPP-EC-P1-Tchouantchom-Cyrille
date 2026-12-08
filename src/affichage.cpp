@@ -111,11 +111,222 @@ std::string afficherTotaux(const Totaux &t, bool exonere)
 
 bool lireDevis(std::istream &in, Devis &d, std::vector<std::string> &erreurs)
 {
-    // TODO : voir l'annexe A du sujet (format du fichier et liste des messages).
-    //        Utilisez std::getline, decouper() (fourni), lireEntier(), validerLigne().
-    (void)in;
     d = Devis();
     erreurs.clear();
-    erreurs.push_back("A FAIRE");
-    return false;
+
+    std::string ligne;
+    std::size_t numeroLigne = 0;
+    bool clientValide = false;
+
+    while (std::getline(in, ligne))
+    {
+        ++numeroLigne;
+
+        // getline retire '\n', mais peut laisser le '\r' d'une fin de ligne Windows.
+        if (!ligne.empty() && ligne.back() == '\r')
+        {
+            ligne.pop_back();
+        }
+
+        // Les lignes vides et les commentaires comptent dans la numérotation,
+        // mais ne sont pas interprétés comme des instructions.
+        if (ligne.empty() || ligne[0] == '#')
+        {
+            continue;
+        }
+
+        std::vector<std::string> champs = decouper(ligne, ';');
+        const std::string &motCle = champs[0];
+
+        auto signaler = [&](const std::string &motif)
+        {
+            erreurs.push_back(
+                "ligne " + std::to_string(numeroLigne) + " : " + motif);
+        };
+
+        if (motCle == "CLIENT")
+        {
+            std::size_t separateur = ligne.find(';');
+            std::string nom = separateur == std::string::npos
+                                  ? ""
+                                  : ligne.substr(separateur + 1);
+
+            if (nom.empty())
+            {
+                signaler("nom de client vide");
+            }
+            else if (clientValide)
+            {
+                signaler("client deja defini");
+            }
+            else
+            {
+                d.client = nom;
+                clientValide = true;
+            }
+
+            continue;
+        }
+
+        if (motCle == "SECTION")
+        {
+            std::size_t separateur = ligne.find(';');
+            std::string titre = separateur == std::string::npos
+                                    ? ""
+                                    : ligne.substr(separateur + 1);
+
+            if (titre.empty())
+            {
+                signaler("titre de section vide");
+            }
+            else
+            {
+                Section section;
+                section.titre = titre;
+                d.sections.push_back(section);
+            }
+
+            continue;
+        }
+
+        if (motCle == "FOURNITURE" || motCle == "MAINOEUVRE")
+        {
+            if (champs.size() != 5)
+            {
+                signaler("nombre de champs incorrect (attendu 5)");
+                continue;
+            }
+
+            if (d.sections.empty())
+            {
+                signaler("ligne hors section");
+                continue;
+            }
+
+            Ligne l;
+            l.designation = champs[1];
+
+            if (motCle == "FOURNITURE")
+            {
+                std::int64_t quantite = 0;
+                std::int64_t prix = 0;
+
+                if (!lireEntier(champs[3], quantite))
+                {
+                    signaler("entier invalide : '" + champs[3] + "'");
+                    continue;
+                }
+
+                if (!lireEntier(champs[4], prix))
+                {
+                    signaler("entier invalide : '" + champs[4] + "'");
+                    continue;
+                }
+
+                l.genre = Genre::Fourniture;
+                l.unite = champs[2];
+                l.quantite = quantite;
+                l.personnes = 1;
+                l.prixUnitaire = prix;
+            }
+            else
+            {
+                std::int64_t jours = 0;
+                std::int64_t personnes = 0;
+                std::int64_t prixJournalier = 0;
+
+                if (!lireEntier(champs[2], jours))
+                {
+                    signaler("entier invalide : '" + champs[2] + "'");
+                    continue;
+                }
+
+                if (!lireEntier(champs[3], personnes))
+                {
+                    signaler("entier invalide : '" + champs[3] + "'");
+                    continue;
+                }
+
+                if (!lireEntier(champs[4], prixJournalier))
+                {
+                    signaler("entier invalide : '" + champs[4] + "'");
+                    continue;
+                }
+
+                l.genre = Genre::MainOeuvre;
+                l.unite = "j";
+                l.quantite = jours;
+                l.personnes = personnes;
+                l.prixUnitaire = prixJournalier;
+            }
+
+            std::string motif;
+
+            if (!validerLigne(l, motif))
+            {
+                signaler(motif);
+                continue;
+            }
+
+            d.sections.back().lignes.push_back(l);
+            continue;
+        }
+
+        if (motCle == "REMISE")
+        {
+            if (champs.size() != 2)
+            {
+                signaler("nombre de champs incorrect (attendu 2)");
+                continue;
+            }
+
+            std::int64_t remise = 0;
+
+            if (!lireEntier(champs[1], remise))
+            {
+                signaler("entier invalide : '" + champs[1] + "'");
+                continue;
+            }
+
+            if (remise < 0 || remise > 10000)
+            {
+                signaler("remise invalide");
+                continue;
+            }
+
+            d.remiseCentiemes = remise;
+            continue;
+        }
+
+        if (motCle == "TVA")
+        {
+            if (champs.size() != 2)
+            {
+                signaler("nombre de champs incorrect (attendu 2)");
+            }
+            else if (champs[1] == "OUI")
+            {
+                d.exonere = false;
+            }
+            else if (champs[1] == "NON")
+            {
+                d.exonere = true;
+            }
+            else
+            {
+                signaler("valeur TVA invalide (OUI ou NON)");
+            }
+
+            continue;
+        }
+
+        signaler("mot-cle inconnu : " + motCle);
+    }
+
+    if (!clientValide)
+    {
+        erreurs.push_back("client manquant");
+    }
+
+    return erreurs.empty();
 }
