@@ -1,4 +1,5 @@
 // devis.cpp -- EXERCICE 4 : A COMPLETER (lire devis.hpp, qui contient les specifications)
+#include <limits>
 #include "devis.hpp"
 
 #include "montants.hpp" // montantLigne, montantRemise, montantTVA (exercice 1)
@@ -64,11 +65,41 @@ bool validerLigne(const Ligne &l, std::string &erreur)
 
 bool sousTotal(const Section &s, Montant &resultat, std::string &erreur)
 {
-    // TODO : pour chaque ligne : validerLigne puis montantLigne ; cumuler en surveillant le depassement.
-    (void)s;
-    (void)resultat;
-    erreur = "A FAIRE";
-    return false;
+    Montant total = 0;
+    const Montant maximum = std::numeric_limits<Montant>::max();
+
+    for (std::size_t i = 0; i < s.lignes.size(); ++i)
+    {
+        const Ligne &ligne = s.lignes[i];
+        std::string motif;
+
+        if (!validerLigne(ligne, motif))
+        {
+            erreur = "ligne " + std::to_string(i + 1) + " : " + motif;
+            return false;
+        }
+
+        Montant montant = 0;
+
+        if (!montantLigne(ligne.quantite, ligne.personnes,
+                          ligne.prixUnitaire, montant, motif))
+        {
+            erreur = "ligne " + std::to_string(i + 1) + " : " + motif;
+            return false;
+        }
+
+        if (montant > maximum - total)
+        {
+            erreur = "depassement de capacite";
+            return false;
+        }
+
+        total += montant;
+    }
+
+    resultat = total;
+    erreur.clear();
+    return true;
 }
 
 bool calculerDevis(const Devis &d, Totaux &totaux, std::vector<Montant> &sousTotaux,
